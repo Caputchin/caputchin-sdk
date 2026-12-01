@@ -1,6 +1,6 @@
 # caputchin-sdk
 
-Monorepo for the `@caputchin` JavaScript, TypeScript, and Rust client libraries. The workspace is split into three groups: shipped **packages** that integrators and game authors consume directly, lower-level **kits** that the replay tooling is built from, and per-engine **presets** that bring a specific game engine onto the deterministic-replay platform.
+Monorepo for the `@caputchin` JavaScript, TypeScript, and Rust client libraries of [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on). The workspace is split into three groups: shipped **packages** that integrators and game authors consume directly, lower-level **kits** that the replay tooling is built from, and per-engine **presets** that bring a specific game engine onto the deterministic-replay platform.
 
 ## Packages
 

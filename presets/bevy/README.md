@@ -1,6 +1,6 @@
 # {{project-name}}
 
-A [Caputchin](https://caputchin.com) replay game on the [Bevy](https://bevyengine.org) engine, generated from the Caputchin Bevy preset.
+A [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) replay game on the [Bevy](https://bevyengine.org) engine, generated from the Caputchin Bevy preset.
 
 Caputchin runs a deterministic-replay captcha: your game records an input trace in the browser, and the server re-runs the same simulation over that trace and trusts only the replayed verdict. This starter gives you the headless replay artifact, the build pipeline, and the wiring to the Caputchin SDK. You add your game's simulation and (when you want pixels) your Bevy render.
 

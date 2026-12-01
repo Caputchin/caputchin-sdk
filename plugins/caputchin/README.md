@@ -1,7 +1,7 @@
 # Caputchin agent skills
 
 Official [agent skills](https://agentskills.io) that teach AI coding agents how to
-use [Caputchin](https://caputchin.com), a game-based human-verification and
+use [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on), a game-based human-verification and
 bot-protection service (a CAPTCHA alternative).
 
 This plugin bundles two skills:
