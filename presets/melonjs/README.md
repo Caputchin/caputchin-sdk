@@ -1,6 +1,6 @@
 # @caputchin/preset-melonjs
 
-The per-engine on-ramp for bringing a [melonJS](https://melonjs.org) game onto the [Caputchin](https://caputchin.com) deterministic-replay platform.
+The per-engine on-ramp for bringing a [melonJS](https://melonjs.org) game onto the [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) deterministic-replay platform.
 
 Caputchin runs a deterministic-replay captcha: your game records an input trace in the browser, the server re-runs the same simulation over that trace, and only the replayed verdict is trusted. melonJS is a coupled engine (its loop, physics, audio, and timers assume a browser), so running it headless and bit-for-bit deterministic on the server takes engine-specific care. This preset packages that care as tested, version-pinned code so you do not have to reverse-engineer it.
 

@@ -1,6 +1,6 @@
 # Caputchin engine presets
 
-Per-engine on-ramps for bringing a game engine onto the [Caputchin](https://caputchin.com) deterministic-replay platform. Each engine gets its own reusable scaffold here, built once for every third-party author who wants that engine. The shared mechanism the presets depend on (deterministic primitives, the WASM host glue, the replay contract) lives in [`../kits`](../kits) and [`../packages`](../packages).
+Per-engine on-ramps for bringing a game engine onto the [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) deterministic-replay platform. Each engine gets its own reusable scaffold here, built once for every third-party author who wants that engine. The shared mechanism the presets depend on (deterministic primitives, the WASM host glue, the replay contract) lives in [`../kits`](../kits) and [`../packages`](../packages).
 
 ## Contents
 

@@ -1,7 +1,7 @@
 # @caputchin/preset-excalibur
 
 The on-ramp for an [Excalibur.js](https://excaliburjs.com) game on the
-[Caputchin](https://caputchin.com) deterministic-replay platform.
+[Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) deterministic-replay platform.
 
 Caputchin runs a replay captcha: your game records an input trace in the browser,
 and the server re-runs the same simulation over that trace and trusts only the

@@ -1,6 +1,6 @@
 # {{project-name}}
 
-A [Caputchin](https://caputchin.com) replay game on the [rapier3d](https://rapier.rs)
+A [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) replay game on the [rapier3d](https://rapier.rs)
 physics engine, generated from the Caputchin rapier preset.
 
 Caputchin runs a deterministic-replay captcha: your game records an input trace in

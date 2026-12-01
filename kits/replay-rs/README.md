@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/caputchin-replay-rs.svg)](https://crates.io/crates/caputchin-replay-rs)
 [![docs.rs](https://img.shields.io/docsrs/caputchin-replay-rs)](https://docs.rs/caputchin-replay-rs)
 
-Rust authoring crate for [Caputchin](https://caputchin.com) server-validated game replay.
+Rust authoring crate for [Caputchin](https://caputchin.com/?ref=sdk-readme&utm_source=github&utm_medium=referral&utm_campaign=2026-12-always-on) server-validated game replay.
 
 Full API documentation is auto-generated and hosted at [docs.rs/caputchin-replay-rs](https://docs.rs/caputchin-replay-rs).
 
