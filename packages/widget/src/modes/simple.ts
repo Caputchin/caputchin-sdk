@@ -405,6 +405,12 @@ function createShieldIndicator(input: {
 
 // ---------------- shadow styles ----------------
 
+// Hides a box visually but keeps it in the accessibility tree. The phone rules
+// use it on the wordmark: it is the brand home link's only text (the logo is
+// aria-hidden), so `display:none` would leave the link with no accessible name.
+const VISUALLY_HIDDEN =
+  'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap';
+
 const stylesInjectedSet = new WeakSet<ShadowRoot>();
 function ensureStyles(root: ShadowRoot): void {
   if (stylesInjectedSet.has(root)) return;
@@ -452,13 +458,16 @@ function ensureStyles(root: ShadowRoot): void {
     '[data-size="compact"] [part="simple-brand-logo"]{grid-column:auto;grid-row:auto;align-self:center;width:14px;height:14px}',
     '[data-size="compact"] [part="simple-brand-name"]{grid-column:auto;grid-row:auto;place-self:auto;font-size:0.6rem}',
     '[data-size="compact"] [part="simple-brand-tag"]{grid-column:auto;grid-row:auto;place-self:auto;font-size:0.5rem}',
-    '[data-size="compact"] [part="simple-brand-name"]::after{content:" · ";color:var(--cpt-skin-separator);margin-inline-start:0.1rem}',
+    // The "/ ''" alt text keeps the dot out of the home link's accessible name;
+    // the first declaration is the fallback for engines without alt text.
+    '[data-size="compact"] [part="simple-brand-name"]::after{content:" · ";content:" · " / "";color:var(--cpt-skin-separator);margin-inline-start:0.1rem}',
 
     // --- phone viewports (≤28rem): reclaim the row, float the tagline ---
     // The full brand block (logo + wordmark + tagline) can't sit beside the
     // verify row on a phone without wrapping onto a second line (the "broken"
     // stacked look). Keep the verify row on ONE line and the logo at FULL size
-    // on the trailing edge; hide the wordmark; float the tagline into the
+    // on the trailing edge; visually hide the wordmark (it stays the home
+    // link's accessible name); float the tagline into the
     // bottom-trailing corner (absolute, so it never pushes the row and may
     // overlap the logo, like Friendly Captcha's corner brand). Scoped away from
     // the game's compact brand strip.
@@ -468,14 +477,14 @@ function ensureStyles(root: ShadowRoot): void {
       // plain rule can't beat (the compact rule uses !important for the same
       // reason). Without it the row still wraps on a narrow phone / long label.
       '[part="simple-checkbox"]:not([data-size="compact"]){position:relative;flex-wrap:nowrap!important;min-width:0!important}',
-      '[part="simple-checkbox"]:not([data-size="compact"]) [part="simple-brand-name"]{display:none}',
+      `[part="simple-checkbox"]:not([data-size="compact"]) [part="simple-brand-name"]{${VISUALLY_HIDDEN}}`,
       // Tagline floats in the bottom-trailing corner, on top of the full-size
       // logo (which stays in flow, trailing-aligned, at its 32px base size).
       '[part="simple-checkbox"]:not([data-size="compact"]) [part="simple-brand-tag"]{position:absolute;bottom:0.2rem;inset-inline-end:0.4rem;font-size:0.6rem;line-height:1;z-index:1}',
       // Compact strip (the game brand footer): a single right-aligned row, so
-      // there is no corner to float into. Just hide the wordmark (its "·"
-      // separator goes with it via ::after), leaving logo + tagline trailing.
-      '[data-size="compact"] [part="simple-brand-name"]{display:none}',
+      // there is no corner to float into. Just visually hide the wordmark (its
+      // "·" separator goes with it via ::after), leaving logo + tagline trailing.
+      `[data-size="compact"] [part="simple-brand-name"]{${VISUALLY_HIDDEN}}`,
     '}',
   ].join('');
   root.appendChild(style);
