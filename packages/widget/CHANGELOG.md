@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.8.0](https://github.com/Caputchin/caputchin-sdk/compare/widget-v3.7.2...widget-v3.8.0) (2026-12-03)
+
+
+### Features
+
+* **widget:** renew the token before its 10-minute expiry and add widget.reset() ([9c16d90](https://github.com/Caputchin/caputchin-sdk/commit/9c16d90736bce875825b205a17364f1b34a97a0b))
+* **widget:** renew the token before its 10-minute expiry and add widget.reset() and the expire event ([bdf1791](https://github.com/Caputchin/caputchin-sdk/commit/bdf17917bb22d7d237a34df11a2a9fba3d95f70a))
+
+
+### Bug Fixes
+
+* **widget:** renew silently only with 30 seconds of token life left ([fc8212a](https://github.com/Caputchin/caputchin-sdk/commit/fc8212a61cc9382f91f835ddf2e61e4f6e3aadb2))
+* **widget:** renew with a renew event, only while visible and alive, and keep a failed renewal silent ([4008860](https://github.com/Caputchin/caputchin-sdk/commit/4008860267e33d30a22fe6258435102ae946ba76))
+
 ## [3.7.2](https://github.com/Caputchin/caputchin-sdk/compare/widget-v3.7.1...widget-v3.7.2) (2026-12-02)
 
 
