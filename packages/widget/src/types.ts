@@ -120,7 +120,14 @@ export interface CaputchinWidgetShape extends HTMLElement {
 export interface CaputchinGameShape extends HTMLElement {
   /** Manual mode (`trigger="manual"`) only; release the cap gate with the
    *  game payload and fire the `pass` event. */
-  pass(payload?: { score?: number | null; durationMs?: number | null }): void;
+  pass(payload?: {
+    /** Opaque trace from your game; the server replays it for the verdict. */
+    trace?: string;
+    /** @deprecated Ignored; the verdict comes from the server replay of `trace`. */
+    score?: number | null;
+    /** @deprecated Ignored; the verdict comes from the server replay of `trace`. */
+    durationMs?: number | null;
+  }): void;
   /** Manual mode only; abort cap verification + fire `game-error-relayed`. */
   fail(payload?: { code?: string; message?: string }): void;
   setNickname(letters: string): void;
