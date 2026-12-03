@@ -13,4 +13,5 @@ Map of every event the Caputchin widget elements emit to its `CustomEvent` type.
 | <a id="layout-resolved"></a> `layout-resolved` | `CustomEvent`\<[`LayoutResolvedEventDetail`](Interface.LayoutResolvedEventDetail.md)\> |
 | <a id="nickname"></a> `nickname` | `CustomEvent`\<[`NicknameEventDetail`](Interface.NicknameEventDetail.md)\> |
 | <a id="pass"></a> `pass` | `CustomEvent`\<[`PassEventDetail`](Interface.PassEventDetail.md)\> |
+| <a id="renew"></a> `renew` | `CustomEvent`\<[`RenewEventDetail`](Interface.RenewEventDetail.md)\> |
 | <a id="start"></a> `start` | `CustomEvent`\<[`StartEventDetail`](Interface.StartEventDetail.md)\> |

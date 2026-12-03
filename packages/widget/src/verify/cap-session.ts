@@ -1,7 +1,7 @@
 import { createCapClient, type CapClient } from '../cap/client.js';
 import { awaitSeed, resolveSeedGate, type SessionContext } from '../cap/custom-fetch.js';
 import { fireError } from '../errors.js';
-import { emitPass } from './events.js';
+import { emitPass, emitRenew } from './events.js';
 import { injectTokenIntoEnclosingForm } from './form.js';
 import { makeWidgetId } from './id.js';
 import { readClearance } from '../clearance-store.js';
@@ -94,12 +94,14 @@ function reachSolved(
   state: WidgetState,
   presentation: { setState: (s: 'verifying' | 'verified' | 'error' | 'idle') => void } | null,
   wrappedToken: WrappedToken,
+  renewal = false,
 ): void {
   const { token, score, durationMs } = wrappedToken;
   injectTokenIntoEnclosingForm(el, token);
   presentation?.setState('verified');
   state.lockedToken = token;
-  emitPass(el, { token, score, durationMs });
+  if (renewal) emitRenew(el, { token });
+  else emitPass(el, { token, score, durationMs });
 }
 
 /** Await cap.solve and complete the verification: inject token into form,
@@ -109,7 +111,9 @@ function reachSolved(
  *  `presentation` is whichever Presentation the runner has live (cap's
  *  invisible/simple, or the game's GamePresentation). The pass event
  *  carries the same shape regardless. `isCurrent` lets a runner that can be
- *  restarted mid-solve drop the outcome of a run it replaced. */
+ *  restarted mid-solve drop the outcome of a run it replaced. `renewal` (a
+ *  background token renewal) emits `renew` instead of `pass` and leaves a
+ *  failure silent for the caller to handle. */
 export async function awaitCapAndEmitPass(
   el: HTMLElement,
   state: WidgetState,
@@ -118,6 +122,7 @@ export async function awaitCapAndEmitPass(
   presentation: { setState: (s: 'verifying' | 'verified' | 'error' | 'idle') => void } | null,
   isCleared: () => boolean,
   isCurrent: () => boolean = () => true,
+  renewal = false,
 ): Promise<void> {
   try {
     await client.solve();
@@ -145,13 +150,14 @@ export async function awaitCapAndEmitPass(
     if (isCleared()) {
       const wrappedToken = getWrappedToken();
       if (wrappedToken) {
-        reachSolved(el, state, presentation, wrappedToken);
+        reachSolved(el, state, presentation, wrappedToken, renewal);
         return;
       }
       // Cleared but no token arrived - custom-fetch always pairs the two, so
       // this shouldn't happen. Fall through to the normal error path below.
     }
 
+    if (renewal) return;
     if (!state.gameErrored) {
       fireError(el, 'verification-failed', String(err), 'cap-solve-failed');
     }
@@ -171,10 +177,11 @@ export async function awaitCapAndEmitPass(
 
   const wrappedToken = getWrappedToken();
   if (!wrappedToken) {
+    if (renewal) return;
     fireError(el, 'verification-failed', 'No wrapped token received from platform', 'cap-redeem-failed');
     presentation?.setState('error');
     return;
   }
 
-  reachSolved(el, state, presentation, wrappedToken);
+  reachSolved(el, state, presentation, wrappedToken, renewal);
 }

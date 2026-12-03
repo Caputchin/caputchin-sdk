@@ -1,7 +1,7 @@
 import { setupCapSession, awaitCapAndEmitPass } from './cap-session.js';
 import { emitExpire, emitStart } from './events.js';
 import { clearTokenFromEnclosingForm } from './form.js';
-import { scheduleTokenRenewal } from './token-renewal.js';
+import { TOKEN_LIFETIME_MS, scheduleTokenRenewal } from './token-renewal.js';
 import type { WidgetState } from './state.js';
 import type { WidgetConfig } from '../config/widget.js';
 
@@ -13,7 +13,7 @@ import type { WidgetConfig } from '../config/widget.js';
  * A successful run schedules the token's renewal (see token-renewal.ts):
  * `renewal: true` is that rerun, which keeps the widget showing verified
  * because the form still holds the old, still-valid token until the new one
- * replaces it.
+ * replaces it, and fires `renew` rather than `start` + `pass`.
  */
 export async function runCap(
   el: HTMLElement,
@@ -37,33 +37,48 @@ export async function runCap(
   // No game/trace to wait for; release the gate immediately so Cap's redeem
   // can proceed end-to-end.
   client.releaseGate({});
-  emitStart(el, null);
+  // A renewal is not a new verification for the host page: no `start`, and
+  // `renew` instead of `pass` (see awaitCapAndEmitPass).
+  if (!opts.renewal) emitStart(el, null);
   const isCurrent = (): boolean => state.capRunEpoch === epoch;
-  await awaitCapAndEmitPass(el, state, client, getWrappedToken, state.presentation, isCleared, isCurrent);
+  await awaitCapAndEmitPass(
+    el, state, client, getWrappedToken, state.presentation, isCleared, isCurrent, opts.renewal === true,
+  );
 
   if (!isCurrent() || !state.connected) return;
   const wrapped = getWrappedToken();
   if (!wrapped || state.lockedToken !== wrapped.token) {
-    // A failed renewal (say, a laptop waking before its network is back) would
-    // leave the old token to die in the form. Start over once, visibly: the
-    // fresh run is not a renewal, so a second failure ends in the error state.
+    // A failed renewal (silent, see awaitCapAndEmitPass; say, a laptop waking
+    // before its network is back) would leave the old token to die in the form.
+    // Start over once, visibly: the fresh run is not a renewal, so a second
+    // failure reports the error and ends there.
     if (opts.renewal) resetCapWidget(el, state);
     return;
   }
-  state.cancelTokenRenewal = scheduleTokenRenewal(startedAtMs, () => onTokenDue(el, state, apiHost));
+  state.cancelTokenRenewal = scheduleTokenRenewal(startedAtMs, () => onTokenDue(el, state, apiHost, startedAtMs));
 }
 
-/** The token is about to expire: an `auto` widget renews it silently; any
- *  other trigger goes back to idle and waits for the visitor again. */
-function onTokenDue(el: HTMLElement, state: WidgetState<WidgetConfig>, apiHost: string): void {
+/** The token is about to expire: an `auto` widget renews it silently while
+ *  it is still alive; any other trigger, or an `auto` widget whose token
+ *  already died (a tab hidden past its expiry), goes back to idle with an
+ *  empty token input, so the form never posts a dead token as verified. */
+function onTokenDue(
+  el: HTMLElement,
+  state: WidgetState<WidgetConfig>,
+  apiHost: string,
+  startedAtMs: number,
+): void {
   state.cancelTokenRenewal = null;
   if (!state.connected || !state.config) return;
-  if (state.config.trigger === 'auto') {
+  const alive = Date.now() < startedAtMs + TOKEN_LIFETIME_MS;
+  if (state.config.trigger === 'auto' && alive) {
     void runCap(el, state, apiHost, { renewal: true });
     return;
   }
   resetCapWidget(el, state);
-  emitExpire(el);
+  // An `auto` widget verifies again at once (start + pass); `expire` is for
+  // the triggers that wait for the visitor.
+  if (state.config?.trigger !== 'auto') emitExpire(el);
 }
 
 /**

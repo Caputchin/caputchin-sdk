@@ -15,6 +15,7 @@ export type {
   CaputchinGameShape,
   StartEventDetail,
   PassEventDetail,
+  RenewEventDetail,
   NicknameEventDetail,
   ErrorEventDetail,
   DialogVisibilityDetail,

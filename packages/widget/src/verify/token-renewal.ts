@@ -17,11 +17,17 @@ export const TOKEN_LIFETIME_MS = 10 * 60 * 1000;
  *  while the renewal runs. */
 export const TOKEN_RENEW_MARGIN_MS = 60 * 1000;
 
+/** How often the due time is compared with the wall clock. */
+export const TOKEN_CHECK_INTERVAL_MS = 15 * 1000;
+
 /**
  * Call `onDue` once, `TOKEN_LIFETIME_MS - TOKEN_RENEW_MARGIN_MS` after
- * `startedAtMs` (wall clock). Background tabs throttle or freeze timers, so
- * the due time is also checked whenever the page becomes visible again or is
- * restored from the back/forward cache. Returns a cancel function.
+ * `startedAtMs` (wall clock), and only while the page is visible: a forgotten
+ * background tab does not renew forever, it renews as soon as the visitor
+ * comes back. The due time is compared with `Date.now()` on a short interval
+ * and on every return (visible again, back/forward cache, focus, online),
+ * because a single long timer stalls in throttled tabs and while a laptop
+ * sleeps. Returns a cancel function.
  */
 export function scheduleTokenRenewal(
   startedAtMs: number,
@@ -31,24 +37,25 @@ export function scheduleTokenRenewal(
   const dueAtMs = startedAtMs + TOKEN_LIFETIME_MS - TOKEN_RENEW_MARGIN_MS;
   let done = false;
 
-  const fire = (): void => {
-    if (done) return;
+  const checkDue = (): void => {
+    if (done || document.visibilityState === 'hidden') return;
+    if (now() < dueAtMs) return;
     cancel();
     onDue();
   };
-  const checkDue = (): void => {
-    if (document.visibilityState === 'hidden') return;
-    if (now() >= dueAtMs) fire();
-  };
-  const timer = setTimeout(fire, Math.max(0, dueAtMs - now()));
+  const timer = setInterval(checkDue, TOKEN_CHECK_INTERVAL_MS);
   document.addEventListener('visibilitychange', checkDue);
   window.addEventListener('pageshow', checkDue);
+  window.addEventListener('focus', checkDue);
+  window.addEventListener('online', checkDue);
 
   function cancel(): void {
     done = true;
-    clearTimeout(timer);
+    clearInterval(timer);
     document.removeEventListener('visibilitychange', checkDue);
     window.removeEventListener('pageshow', checkDue);
+    window.removeEventListener('focus', checkDue);
+    window.removeEventListener('online', checkDue);
   }
 
   return cancel;

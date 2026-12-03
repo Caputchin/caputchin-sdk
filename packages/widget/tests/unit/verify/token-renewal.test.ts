@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import {
+  TOKEN_CHECK_INTERVAL_MS,
   TOKEN_LIFETIME_MS,
   TOKEN_RENEW_MARGIN_MS,
   scheduleTokenRenewal,
@@ -17,7 +18,7 @@ function setVisibility(state: 'visible' | 'hidden'): void {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
   setVisibility('visible');
 });
 afterEach(() => {
@@ -50,10 +51,31 @@ describe('scheduleTokenRenewal', () => {
     expect(onDue).toHaveBeenCalledTimes(1);
   });
 
-  it('fires right away when already past due', () => {
+  it('fires on the first check when already past due', () => {
     const onDue = vi.fn();
     scheduleTokenRenewal(Date.now() - TOKEN_LIFETIME_MS, onDue);
-    vi.advanceTimersByTime(0);
+    expect(onDue).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(TOKEN_CHECK_INTERVAL_MS);
+    expect(onDue).toHaveBeenCalledTimes(1);
+  });
+
+  it('a hidden tab waits past due and renews when the visitor comes back', () => {
+    const onDue = vi.fn();
+    scheduleTokenRenewal(Date.now(), onDue);
+    setVisibility('hidden');
+    vi.advanceTimersByTime(TOKEN_LIFETIME_MS * 3);
+    expect(onDue).not.toHaveBeenCalled();
+    setVisibility('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(onDue).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['focus', 'online'])('a %s event past due fires (a laptop waking from sleep)', (type) => {
+    const onDue = vi.fn();
+    let clock = 1_000;
+    scheduleTokenRenewal(clock, onDue, () => clock);
+    clock += DUE;
+    window.dispatchEvent(new Event(type));
     expect(onDue).toHaveBeenCalledTimes(1);
   });
 
@@ -66,7 +88,7 @@ describe('scheduleTokenRenewal', () => {
     expect(onDue).not.toHaveBeenCalled();
   });
 
-  it('a tab coming back visible past due fires even if its timer was held back', () => {
+  it('a tab coming back visible past due fires even if its checks were held back', () => {
     const onDue = vi.fn();
     let clock = 1_000;
     scheduleTokenRenewal(clock, onDue, () => clock);

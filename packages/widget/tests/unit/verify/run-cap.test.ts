@@ -67,8 +67,13 @@ function mount(trigger: WidgetConfig['trigger']) {
     lockedToken: null,
   } as unknown as WidgetState<WidgetConfig>;
   state.triggerCtx = { el, presentation, runVerification: async () => {}, capClient: null } as unknown as TriggerContext;
-  const events = { pass: [] as CustomEvent[], expire: [] as CustomEvent[], error: [] as CustomEvent[] };
+  const events = {
+    start: [] as CustomEvent[], pass: [] as CustomEvent[], renew: [] as CustomEvent[],
+    expire: [] as CustomEvent[], error: [] as CustomEvent[],
+  };
+  el.addEventListener('start', (e) => events.start.push(e as CustomEvent));
   el.addEventListener('pass', (e) => events.pass.push(e as CustomEvent));
+  el.addEventListener('renew', (e) => events.renew.push(e as CustomEvent));
   el.addEventListener('expire', (e) => events.expire.push(e as CustomEvent));
   el.addEventListener('error', (e) => events.error.push(e as CustomEvent));
   const field = (): string | undefined =>
@@ -82,7 +87,7 @@ async function settle(): Promise<void> {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
   runs.length = 0;
   script = [];
 });
@@ -115,7 +120,10 @@ describe('runCap token renewal', () => {
     release();
     await settle();
     expect(m.field()).toBe('second');
-    expect(m.events.pass.map((e) => e.detail.token)).toEqual(['first', 'second']);
+    // a renewal is not a new verification for the page: renew, not start + pass
+    expect(m.events.pass.map((e) => e.detail.token)).toEqual(['first']);
+    expect(m.events.start).toHaveLength(1);
+    expect(m.events.renew.map((e) => e.detail)).toEqual([{ token: 'second' }]);
     expect(m.events.expire).toHaveLength(0);
     // never flipped back to verifying or idle
     expect(m.presentation.setState.mock.calls.map((c) => c[0])).toEqual(['verifying', 'verified', 'verified']);
@@ -171,8 +179,31 @@ describe('runCap token renewal', () => {
     expect(runs).toHaveLength(3);
     expect(m.field()).toBe('');
     expect(m.presentation.setState).toHaveBeenLastCalledWith('error');
+    // the failed renewal itself was silent: no error flash before the reset,
+    // only the visible run reports its failure
+    const states = m.presentation.setState.mock.calls.map((c) => c[0]);
+    expect(states.slice(2)).toEqual(['idle', 'verifying', 'error']);
+    expect(m.events.error).toHaveLength(1);
     expect(m.triggerStrategy.activate).toHaveBeenCalledTimes(1);
     expect(m.state.cancelTokenRenewal).toBeNull();
+  });
+
+  it('auto: a tab hidden past expiry comes back to an empty field and a visible run, not a silent renewal', async () => {
+    script = [{ token: 'first' }];
+    const m = mount('auto');
+    await runCap(m.el, m.state, 'https://api.test');
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    vi.advanceTimersByTime(TOKEN_LIFETIME_MS + 60_000);
+    expect(runs).toHaveLength(1);
+
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(m.field()).toBe('');
+    expect(m.state.lockedToken).toBeNull();
+    expect(m.presentation.setState).toHaveBeenLastCalledWith('idle');
+    expect(m.triggerStrategy.activate).toHaveBeenCalledWith(m.state.triggerCtx);
+    expect(m.events.expire).toHaveLength(0);
+    expect(m.events.renew).toHaveLength(0);
   });
 
   it('a disconnected widget does not renew', async () => {
