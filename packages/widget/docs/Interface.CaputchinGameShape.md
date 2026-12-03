@@ -89,11 +89,12 @@ Manual mode (`trigger="manual"`) only; release the cap gate with the
 
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `payload?` | \{ `durationMs?`: `number` \| `null`; `score?`: `number` \| `null`; \} |
-| `payload.durationMs?` | `number` \| `null` |
-| `payload.score?` | `number` \| `null` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `payload?` | \{ `durationMs?`: `number` \| `null`; `score?`: `number` \| `null`; `trace?`: `string`; \} | - |
+| `payload.durationMs?` | `number` \| `null` | **Deprecated** Ignored; the verdict comes from the server replay of `trace`. |
+| `payload.score?` | `number` \| `null` | **Deprecated** Ignored; the verdict comes from the server replay of `trace`. |
+| `payload.trace?` | `string` | Opaque trace from your game; the server replays it for the verdict. |
 
 #### Returns
 

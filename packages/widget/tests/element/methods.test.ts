@@ -85,7 +85,7 @@ describe('CaputchinGame methods', () => {
 
   it('pass() fires invalid-call when trigger is not manual (iframe drives outcome)', () => {
     mount({ sitekey: 'k', game: '@x/y' });
-    el.pass({ score: 0.5 });
+    el.pass({ trace: 'x' });
     expect(errors.some((e) => e.code === 'invalid-call' && e.message.includes('pass'))).toBe(true);
     el.remove();
   });
