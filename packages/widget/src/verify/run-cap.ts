@@ -1,7 +1,7 @@
 import { setupCapSession, awaitCapAndEmitPass } from './cap-session.js';
 import { emitExpire, emitStart } from './events.js';
 import { clearTokenFromEnclosingForm } from './form.js';
-import { TOKEN_LIFETIME_MS, scheduleTokenRenewal } from './token-renewal.js';
+import { TOKEN_LIFETIME_MS, TOKEN_RENEW_MARGIN_MS, scheduleTokenRenewal } from './token-renewal.js';
 import type { WidgetState } from './state.js';
 import type { WidgetConfig } from '../config/widget.js';
 
@@ -59,7 +59,7 @@ export async function runCap(
 }
 
 /** The token is about to expire: an `auto` widget renews it silently while
- *  it is still alive; any other trigger, or an `auto` widget whose token
+ *  it still has headroom; any other trigger, or an `auto` widget whose token
  *  already died (a tab hidden past its expiry), goes back to idle with an
  *  empty token input, so the form never posts a dead token as verified. */
 function onTokenDue(
@@ -70,7 +70,9 @@ function onTokenDue(
 ): void {
   state.cancelTokenRenewal = null;
   if (!state.connected || !state.config) return;
-  const alive = Date.now() < startedAtMs + TOKEN_LIFETIME_MS;
+  // Alive with headroom: the old token must outlast the renewal's own solve,
+  // since the form keeps posting it until the new one lands.
+  const alive = Date.now() < startedAtMs + TOKEN_LIFETIME_MS - TOKEN_RENEW_MARGIN_MS / 2;
   if (state.config.trigger === 'auto' && alive) {
     void runCap(el, state, apiHost, { renewal: true });
     return;

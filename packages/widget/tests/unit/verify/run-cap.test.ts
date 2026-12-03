@@ -206,6 +206,19 @@ describe('runCap token renewal', () => {
     expect(m.events.renew).toHaveLength(0);
   });
 
+  it('auto: back visible a few seconds before expiry also takes the visible path', async () => {
+    script = [{ token: 'first' }];
+    const m = mount('auto');
+    await runCap(m.el, m.state, 'https://api.test');
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    vi.advanceTimersByTime(TOKEN_LIFETIME_MS - 5_000);
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(m.field()).toBe('');
+    expect(m.presentation.setState).toHaveBeenLastCalledWith('idle');
+    expect(m.events.renew).toHaveLength(0);
+  });
+
   it('a disconnected widget does not renew', async () => {
     script = [{ token: 'first' }];
     const m = mount('auto');
