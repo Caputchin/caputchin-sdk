@@ -21,6 +21,12 @@ export interface PassEventDetail {
   durationMs: number | null;
 }
 
+/** Payload of the `renew` event (`<caputchin-widget>` with trigger `auto`). */
+export interface RenewEventDetail {
+  /** The new wrapped token, replacing the one from the last `pass` or `renew`. */
+  token: string;
+}
+
 /** Payload of the `nickname` event. */
 export interface NicknameEventDetail {
   /** The nickname the visitor entered. */
@@ -71,11 +77,21 @@ export interface CaputchinEventMap {
   // on every show/hide path (programmatic, Escape key, backdrop click).
   'dialog-shown': CustomEvent<DialogVisibilityDetail>;
   'dialog-hidden': CustomEvent<DialogVisibilityDetail>;
+  // `<caputchin-widget>` only. `renew`: an `auto` widget replaced its token
+  // before it expired (the form's token input already holds the new one).
+  // `expire`: every other trigger, whose token is about to expire; the widget
+  // went back to idle and verifies again on the next click, submit or start().
+  renew: CustomEvent<RenewEventDetail>;
+  expire: CustomEvent<null>;
 }
 
 /** Public shape of `<caputchin-widget>`; cap verification only. */
 export interface CaputchinWidgetShape extends HTMLElement {
   start(): void;
+  /** Drop the current token and verify again: right away with trigger
+   *  `auto`, else on the next click, submit or `start()`. Call it when the
+   *  form stays on the page after a submit, since each token works once. */
+  reset(): void;
   addEventListener<K extends keyof CaputchinEventMap>(
     type: K,
     listener: (this: CaputchinWidgetShape, ev: CaputchinEventMap[K]) => void,

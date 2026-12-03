@@ -108,6 +108,20 @@ Public shape of `<caputchin-widget>`; cap verification only.
 
 ***
 
+### reset() {#reset}
+
+> **reset**(): `void`
+
+Drop the current token and verify again: right away with trigger
+ `auto`, else on the next click, submit or `start()`. Call it when the
+ form stays on the page after a submit, since each token works once.
+
+#### Returns
+
+`void`
+
+***
+
 ### start() {#start}
 
 > **start**(): `void`

@@ -52,3 +52,25 @@ export function emitDialogHidden(el: HTMLElement, layout: 'modal' | 'fullscreen'
     composed: true,
   }));
 }
+
+/** An `auto` `<caputchin-widget>` replaced its token before it expired; the
+ *  enclosing form's token input already holds the new one. Fired instead of
+ *  `start` + `pass`, so code that acts once on `pass` does not run again. */
+export function emitRenew(el: HTMLElement, detail: { token: string }): void {
+  el.dispatchEvent(new CustomEvent('renew', {
+    detail,
+    bubbles: true,
+    composed: true,
+  }));
+}
+
+/** The token the widget handed out has expired (or is about to) and the widget
+ *  went back to idle; the next click, submit or `start()` verifies again. Not
+ *  fired by an `auto` widget, which renews its token instead (`renew`). */
+export function emitExpire(el: HTMLElement): void {
+  el.dispatchEvent(new CustomEvent('expire', {
+    detail: null,
+    bubbles: true,
+    composed: true,
+  }));
+}

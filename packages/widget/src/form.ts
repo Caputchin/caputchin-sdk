@@ -20,6 +20,11 @@ export function injectHiddenInput(form: HTMLFormElement, token: string): void {
   form.appendChild(input);
 }
 
+export function clearHiddenInput(form: HTMLFormElement): void {
+  const existing = form.querySelector<HTMLInputElement>('input[name="caputchin-token"]');
+  if (existing) existing.value = '';
+}
+
 /** `form.requestSubmit()` that keeps the original submit button (its
  *  name/value and `formaction` / `formnovalidate`) when it still belongs to
  *  the form; requestSubmit throws on a submitter from another form. */

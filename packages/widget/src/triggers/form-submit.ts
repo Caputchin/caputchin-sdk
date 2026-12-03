@@ -36,6 +36,10 @@ export function createFormSubmitTrigger(): TriggerStrategy {
   let pendingSubmit = false;
   // the held submit's button, replayed so its name/value still posts
   let pendingSubmitter: HTMLElement | null = null;
+  // bumped by deactivate(); a solve started before it (widget.reset() re-arms
+  // the trigger while the old solve may still finish) must not settle or
+  // release a submit held by the new activation
+  let generation = 0;
 
   // Kick off the single verification (idempotent). Shared by the click path,
   // the submit path, and forceStart. On resolve, honor a pending submit exactly
@@ -44,9 +48,11 @@ export function createFormSubmitTrigger(): TriggerStrategy {
   function runVerify(ctx: TriggerContext): void {
     if (started) return;
     started = true;
+    const gen = generation;
     ctx
       .runVerification()
       .then(() => {
+        if (gen !== generation) return;
         // runVerification (runCap) RESOLVES on success AND on verification
         // failure; the token is injected into the form only on success. Mirror
         // the legacy strategy: on resolve, release any held submit once (form
@@ -60,6 +66,7 @@ export function createFormSubmitTrigger(): TriggerStrategy {
         }
       })
       .catch(() => {
+        if (gen !== generation) return;
         // Hard synchronous throw from runVerification (near-never; runCap
         // swallows its own errors). Preserve legacy semantics: do NOT
         // auto-submit on a throw. Mark settled so a later MANUAL submit passes
@@ -106,6 +113,7 @@ export function createFormSubmitTrigger(): TriggerStrategy {
     },
 
     deactivate(): void {
+      generation += 1;
       activateCleanup?.();
       activateCleanup = null;
       if (form && submitHandler) {

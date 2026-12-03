@@ -20,6 +20,7 @@
 | [LayoutResolvedEventDetail](Interface.LayoutResolvedEventDetail.md) | Payload of the `layout-resolved` event: the layout the widget settled on and why. |
 | [NicknameEventDetail](Interface.NicknameEventDetail.md) | Payload of the `nickname` event. |
 | [PassEventDetail](Interface.PassEventDetail.md) | Payload of the `pass` event, fired when verification is released. |
+| [RenewEventDetail](Interface.RenewEventDetail.md) | Payload of the `renew` event (`<caputchin-widget>` with trigger `auto`). |
 | [StartEventDetail](Interface.StartEventDetail.md) | Payload (`event.detail`) of the `start` event, fired when verification begins. |
 | [WidgetConfig](Interface.WidgetConfig.md) | Cap widget config. The widget has two visual forms: - default: checkbox + brand strip (visible). - `invisible` attribute set: no DOM at all; verification still runs per trigger. |
 

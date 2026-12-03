@@ -27,6 +27,19 @@ describe('CaputchinWidget methods', () => {
     el.remove();
   });
 
+  it('reset() is callable before and after mount', () => {
+    mount({ sitekey: 'k', trigger: 'click' });
+    expect(typeof el.reset).toBe('function');
+    expect(() => el.reset()).not.toThrow();
+    el.remove();
+  });
+
+  it('reset() is a no-op on an inert widget (no sitekey)', () => {
+    mount({});
+    expect(() => el.reset()).not.toThrow();
+    el.remove();
+  });
+
   it('does NOT expose pass() (cap widget has no game payload)', () => {
     mount({ sitekey: 'k' });
     expect((el as unknown as Record<string, unknown>)['pass']).toBeUndefined();
@@ -59,6 +72,7 @@ describe('CaputchinGame methods', () => {
   it('does NOT expose start() - verification auto-kicks on mount/first-click', () => {
     mount({ sitekey: 'k', game: '@x/y', layout: 'inline' });
     expect((el as unknown as Record<string, unknown>)['start']).toBeUndefined();
+    expect((el as unknown as Record<string, unknown>)['reset']).toBeUndefined();
     el.remove();
   });
 

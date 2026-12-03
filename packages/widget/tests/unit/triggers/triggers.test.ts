@@ -154,6 +154,44 @@ describe('form-submit trigger', () => {
     expect(runs).toBe(1);
   });
 
+  it('a solve from before a re-arm (widget.reset()) neither releases nor settles the new activation', async () => {
+    const { form, el } = withForm();
+    const requestSubmit = vi.fn();
+    form.requestSubmit = requestSubmit;
+    const s = createTriggerStrategy('form-submit');
+    const resolvers: Array<() => void> = [];
+    const c: TriggerContext = {
+      el,
+      presentation: fakePresentation().presentation,
+      runVerification: () => new Promise<void>((r) => { resolvers.push(r); }),
+      capClient: null,
+    };
+    s.activate(c);
+    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    expect(resolvers).toHaveLength(1);
+
+    // reset(): re-arm while run 1 is still solving, then the visitor submits again
+    s.deactivate();
+    s.activate(c);
+    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    expect(resolvers).toHaveLength(2);
+
+    // the stale run 1 finishes first: nothing is released, the next submit is still held
+    resolvers[0]();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requestSubmit).not.toHaveBeenCalled();
+    const held = new Event('submit', { cancelable: true, bubbles: true });
+    form.dispatchEvent(held);
+    expect(held.defaultPrevented).toBe(true);
+
+    // run 2 finishing releases the held submit exactly once
+    resolvers[1]();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requestSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it('deactivate removes the submit listener so later submits are not intercepted', () => {
     const { form, el } = withForm();
     form.requestSubmit = vi.fn();
