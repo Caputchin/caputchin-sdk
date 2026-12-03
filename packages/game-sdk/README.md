@@ -17,17 +17,18 @@ register((container, bridge) => {
   // Render your game UI into container (inside the sandboxed iframe).
   // Call bridge.pass() only when the player passes the round.
   // If the player fails or abandons, do not call bridge.pass; silence is the failure signal.
-  bridge.pass({ score: 850, durationMs: 4200 });
+  // trace is your game's own serialized record of the round (e.g. the inputs).
+  bridge.pass({ trace: JSON.stringify(recordedInputs) });
 
   // Return an optional cleanup function.
   return () => { /* teardown */ };
 });
 ```
 
-`score` is any number; the platform doesn't interpret it. Compare scores within a single game only. The bridge is push-only: your game calls `bridge.pass()` (success only) or `bridge.error()` (game crashed); the widget drives the rest.
+`trace` is an opaque string only your game understands. The server replays it with your game's `run(seed, trace)` to decide the verdict, so the game never reports a score. The bridge is push-only: your game calls `bridge.pass()` (success only) or `bridge.error()` (game crashed); the widget drives the rest.
 
 ## Full reference
 
-[docs/game-sdk.md](../../docs/game-sdk.md); `register()` signature, Bridge interface, score semantics.
+[docs/game-sdk.md](../../docs/game-sdk.md); `register()` signature, Bridge interface, trace and replay.
 
 [Publishing to the marketplace](../../docs/guides/publish-to-marketplace.md); how to list your game.
