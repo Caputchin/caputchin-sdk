@@ -9,7 +9,7 @@ import { createTriggerStrategy } from '../triggers/index.js';
 import { createInitialState, type WidgetState } from '../verify/state.js';
 import type { WidgetConfig } from '../config/widget.js';
 import { installWidgetMethods } from '../verify/methods-widget.js';
-import { runCap } from '../verify/run-cap.js';
+import { runCap, stopTokenRenewal } from '../verify/run-cap.js';
 import { emitDegraded } from '../verify/events.js';
 import { fetchBootstrap } from '../bootstrap/client.js';
 import { resolveLocaleSignal, resolveNextLangsSignal, resolveSkinSignal } from '../bootstrap/signals.js';
@@ -244,6 +244,7 @@ export class CaputchinWidget extends HTMLElement {
     this.reskinAbort = null;
     this.dirtyAttrs.clear();
     this.reinitScheduled = false;
+    stopTokenRenewal(s);
     s.trigger?.deactivate();
     s.presentation?.unmount();
     s.capClient?.dispose();

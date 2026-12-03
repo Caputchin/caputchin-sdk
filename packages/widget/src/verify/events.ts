@@ -52,3 +52,14 @@ export function emitDialogHidden(el: HTMLElement, layout: 'modal' | 'fullscreen'
     composed: true,
   }));
 }
+
+/** The token the widget handed out has expired (or is about to) and the widget
+ *  went back to idle; the next click, submit or `start()` verifies again. Not
+ *  fired by an `auto` widget, which renews its token instead (a new `pass`). */
+export function emitExpire(el: HTMLElement): void {
+  el.dispatchEvent(new CustomEvent('expire', {
+    detail: null,
+    bubbles: true,
+    composed: true,
+  }));
+}

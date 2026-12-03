@@ -25,6 +25,13 @@ export interface WidgetState<C extends WidgetConfig | GameConfig = WidgetConfig 
   /** Aborts the in-flight bootstrap fetch (and its resilient retry loop) when
    *  the element disconnects, so a removed widget stops fetching mid-flight. */
   bootstrapAbort: AbortController | null;
+  // ---- cap-widget-only fields (left undefined on the game widget) ----
+  /** Cancels the pending token renewal (see token-renewal.ts); null when no
+   *  live token is waiting to be renewed. */
+  cancelTokenRenewal?: (() => void) | null;
+  /** Bumped by every cap-widget verification run, so only the latest run
+   *  schedules the renewal of its token. */
+  capRunEpoch?: number;
   // ---- game-only fields (left undefined on the cap widget) ----
   gamePresentation?: GamePresentation | null;
   iframeHost?: IframeHost | null;
@@ -80,6 +87,8 @@ export function createInitialState<C extends WidgetConfig | GameConfig>(): Widge
     lockedToken: null,
     connected: false,
     bootstrapAbort: null,
+    cancelTokenRenewal: null,
+    capRunEpoch: 0,
     gamePresentation: null,
     iframeHost: null,
     gameStartedEmitted: false,

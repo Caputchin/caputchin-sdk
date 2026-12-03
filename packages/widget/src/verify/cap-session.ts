@@ -108,7 +108,8 @@ function reachSolved(
  *
  *  `presentation` is whichever Presentation the runner has live (cap's
  *  invisible/simple, or the game's GamePresentation). The pass event
- *  carries the same shape regardless. */
+ *  carries the same shape regardless. `isCurrent` lets a runner that can be
+ *  restarted mid-solve drop the outcome of a run it replaced. */
 export async function awaitCapAndEmitPass(
   el: HTMLElement,
   state: WidgetState,
@@ -116,6 +117,7 @@ export async function awaitCapAndEmitPass(
   getWrappedToken: () => WrappedToken | null,
   presentation: { setState: (s: 'verifying' | 'verified' | 'error' | 'idle') => void } | null,
   isCleared: () => boolean,
+  isCurrent: () => boolean = () => true,
 ): Promise<void> {
   try {
     await client.solve();
@@ -132,8 +134,9 @@ export async function awaitCapAndEmitPass(
     // a widget the user can no longer see. Surfacing verification-failed here
     // would still reach any addEventListener bound directly to the (now
     // detached) element, leaking the noisy event into the parent UI's log.
-    // Drop silently.
-    if (!state.connected) return;
+    // Drop silently. Same for a run a newer one replaced (widget.reset()
+    // disposed its client mid-solve): the newer run owns the visuals.
+    if (!state.connected || !isCurrent()) return;
 
     // Reuse short-circuit: /verify/start already handed back a wrapped token
     // off a stored clearance, then fed cap.js a synthetic response so this
@@ -158,8 +161,8 @@ export async function awaitCapAndEmitPass(
 
   // Same disposed-widget guard for the success path: a stale cap.solve from
   // the disposed widget that managed to resolve cleanly shouldn't emit the
-  // pass event on a detached element.
-  if (!state.connected) return;
+  // pass event on a detached element, nor one from a replaced run.
+  if (!state.connected || !isCurrent()) return;
 
   if (state.gameErrored) {
     presentation?.setState('error');

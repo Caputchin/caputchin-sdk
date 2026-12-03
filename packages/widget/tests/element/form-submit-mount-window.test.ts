@@ -8,7 +8,7 @@ import { injectHiddenInput, requestSubmitFrom } from '../../src/form.js';
 // posts.
 
 const runCap = vi.hoisted(() => vi.fn());
-vi.mock('../../src/verify/run-cap.js', () => ({ runCap }));
+vi.mock('../../src/verify/run-cap.js', () => ({ runCap, stopTokenRenewal: vi.fn(), resetCapWidget: vi.fn() }));
 
 (globalThis as Record<string, unknown>)['__CAPUTCHIN_API_HOST__'] = 'https://api.test.com';
 (globalThis as Record<string, unknown>)['__IFRAME_RUNTIME__'] = '';

@@ -1,5 +1,7 @@
 import { setupCapSession, awaitCapAndEmitPass } from './cap-session.js';
-import { emitStart } from './events.js';
+import { emitExpire, emitStart } from './events.js';
+import { clearTokenFromEnclosingForm } from './form.js';
+import { scheduleTokenRenewal } from './token-renewal.js';
 import type { WidgetState } from './state.js';
 import type { WidgetConfig } from '../config/widget.js';
 
@@ -7,15 +9,94 @@ import type { WidgetConfig } from '../config/widget.js';
  * Cap-only verification path for `<caputchin-widget>` (modes invisible | simple).
  * No iframe, no game gating; cap.solve runs end-to-end and the wrapped
  * token is dispatched as the `pass` event.
+ *
+ * A successful run schedules the token's renewal (see token-renewal.ts):
+ * `renewal: true` is that rerun, which keeps the widget showing verified
+ * because the form still holds the old, still-valid token until the new one
+ * replaces it.
  */
-export async function runCap(el: HTMLElement, state: WidgetState<WidgetConfig>, apiHost: string): Promise<void> {
+export async function runCap(
+  el: HTMLElement,
+  state: WidgetState<WidgetConfig>,
+  apiHost: string,
+  opts: { renewal?: boolean } = {},
+): Promise<void> {
   if (!state.config) return;
-  state.presentation?.setState('verifying');
+  const epoch = (state.capRunEpoch ?? 0) + 1;
+  state.capRunEpoch = epoch;
+  stopTokenRenewal(state);
+  // A rerun replaces the finished client: dispose it so its cap-widget element
+  // and window listeners don't pile up under <html>.
+  disposeCapClient(state);
+  if (!opts.renewal) state.presentation?.setState('verifying');
+  // Taken before /verify/start, so the local due time is never later than the
+  // server's expiry.
+  const startedAtMs = Date.now();
   // Cap-only widget (no game) → gameId null → server verifies on cap-PoW alone.
   const { client, getWrappedToken, isCleared } = setupCapSession(state, apiHost, state.config.sitekey, null);
   // No game/trace to wait for; release the gate immediately so Cap's redeem
   // can proceed end-to-end.
   client.releaseGate({});
   emitStart(el, null);
-  await awaitCapAndEmitPass(el, state, client, getWrappedToken, state.presentation, isCleared);
+  const isCurrent = (): boolean => state.capRunEpoch === epoch;
+  await awaitCapAndEmitPass(el, state, client, getWrappedToken, state.presentation, isCleared, isCurrent);
+
+  if (!isCurrent() || !state.connected) return;
+  const wrapped = getWrappedToken();
+  if (!wrapped || state.lockedToken !== wrapped.token) {
+    // A failed renewal (say, a laptop waking before its network is back) would
+    // leave the old token to die in the form. Start over once, visibly: the
+    // fresh run is not a renewal, so a second failure ends in the error state.
+    if (opts.renewal) resetCapWidget(el, state);
+    return;
+  }
+  state.cancelTokenRenewal = scheduleTokenRenewal(startedAtMs, () => onTokenDue(el, state, apiHost));
+}
+
+/** The token is about to expire: an `auto` widget renews it silently; any
+ *  other trigger goes back to idle and waits for the visitor again. */
+function onTokenDue(el: HTMLElement, state: WidgetState<WidgetConfig>, apiHost: string): void {
+  state.cancelTokenRenewal = null;
+  if (!state.connected || !state.config) return;
+  if (state.config.trigger === 'auto') {
+    void runCap(el, state, apiHost, { renewal: true });
+    return;
+  }
+  resetCapWidget(el, state);
+  emitExpire(el);
+}
+
+/**
+ * `widget.reset()`: drop the current token (and any run in flight), empty the
+ * form's token input, show idle and re-arm the trigger. An `auto` widget
+ * verifies again right away; the others wait for their click, submit or
+ * `start()`. No-op before the widget has mounted.
+ */
+export function resetCapWidget(el: HTMLElement, state: WidgetState<WidgetConfig>): void {
+  if (!state.config || !state.trigger || !state.triggerCtx) return;
+  // Invalidate any run in flight before its client goes away.
+  state.capRunEpoch = (state.capRunEpoch ?? 0) + 1;
+  stopTokenRenewal(state);
+  disposeCapClient(state);
+  clearTokenFromEnclosingForm(el);
+  state.lockedToken = null;
+  state.presentation?.setState('idle');
+  state.trigger.deactivate();
+  state.trigger.activate(state.triggerCtx);
+}
+
+export function stopTokenRenewal(state: WidgetState<WidgetConfig>): void {
+  state.cancelTokenRenewal?.();
+  state.cancelTokenRenewal = null;
+}
+
+function disposeCapClient(state: WidgetState<WidgetConfig>): void {
+  if (!state.capClient) return;
+  state.capClient.dispose();
+  state.capClient = null;
+  if (state.triggerCtx) state.triggerCtx.capClient = null;
+  // cap.js cannot abort a solve, so a disposed client's fetches may still land
+  // later. They are routed by widget id: a fresh id keeps them away from the
+  // next run's session (same as remountGame in elements/game.ts).
+  state.widgetId = null;
 }

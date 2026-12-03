@@ -71,11 +71,19 @@ export interface CaputchinEventMap {
   // on every show/hide path (programmatic, Escape key, backdrop click).
   'dialog-shown': CustomEvent<DialogVisibilityDetail>;
   'dialog-hidden': CustomEvent<DialogVisibilityDetail>;
+  // `<caputchin-widget>` only: its token is about to expire and the widget went
+  // back to idle (every trigger but `auto`, which renews the token and fires
+  // `pass` again).
+  expire: CustomEvent<null>;
 }
 
 /** Public shape of `<caputchin-widget>`; cap verification only. */
 export interface CaputchinWidgetShape extends HTMLElement {
   start(): void;
+  /** Drop the current token and verify again: right away with trigger
+   *  `auto`, else on the next click, submit or `start()`. Call it when the
+   *  form stays on the page after a submit, since each token works once. */
+  reset(): void;
   addEventListener<K extends keyof CaputchinEventMap>(
     type: K,
     listener: (this: CaputchinWidgetShape, ev: CaputchinEventMap[K]) => void,
